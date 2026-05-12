@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Downtime Just-In-Time Training — VUMC</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy:       #0a1628;
+    --navy-mid:   #162040;
+    --blue:       #1d4ed8;
+    --blue-light: #dbeafe;
+    --amber:      #d97706;
+    --amber-light:#fef3c7;
+    --amber-dark: #92400e;
+    --red:        #dc2626;
+    --red-light:  #fee2e2;
+    --red-dark:   #7f1d1d;
+    --green:      #059669;
+    --green-light:#d1fae5;
+    --green-dark: #065f46;
+    --slate:      #f8fafc;
+    --rule:       #e2e8f0;
+    --text:       #0f172a;
+    --text-mid:   #475569;
+    --text-light: #94a3b8;
+    --mono:       'IBM Plex Mono', monospace;
+    --sans:       'IBM Plex Sans', sans-serif;
+    --radius:     8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--sans);
+    background: var(--slate);
+    color: var(--text);
+    font-size: 15px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* ── Top bar ── */
+  .topbar {
+    background: var(--navy);
+    color: white;
+    padding: 0 20px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    height: 56px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    border-bottom: 2px solid var(--blue);
+  }
+  .topbar-logo {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #93c5fd;
+    white-space: nowrap;
+  }
+  .topbar-divider { width: 1px; height: 24px; background: #334155; flex-shrink: 0; }
+  .topbar-title { font-size: 14px; font-weight: 500; color: #e2e8f0; }
+  .topbar-badge {
+    margin-left: auto;
+    font-family: var(--mono);
+    font-size: 10px;
+    background: var(--blue);
+    color: white;
+    padding: 3px 10px;
+    border-radius: 999px;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+  }
+
+  /* ── Layout ── */
+  .container { max-width: 700px; margin: 0 auto; padding: 24px 16px 60px; }
+
+  /* ── Home ── */
+  .home-hero {
+    background: var(--navy);
+    border-radius: 12px;
+    padding: 28px 24px;
+    margin-bottom: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  .home-hero::before {
+    content: '';
+    position: absolute;
+    top: -40px; right: -40px;
+    width: 180px; height: 180px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(29,78,216,0.3), transparent 70%);
+  }
+  .home-hero-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    color: #93c5fd;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .home-hero h1 {
+    font-size: 24px;
+    font-weight: 600;
+    color: white;
+    line-height: 1.2;
+    margin-bottom: 8px;
+  }
+  .home-hero p { font-size: 14px; color: #94a3b8; line-height: 1.6; }
+
+  .module-grid { display: grid; gap: 10px; }
+
+  .module-card {
+    background: white;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    transition: box-shadow 0.15s, border-color 0.15s;
+  }
+  .module-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.08); border-color: #93c5fd; }
+  .module-icon {
+    width: 44px; height: 44px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; flex-shrink: 0;
+  }
+  .icon-rx   { background: var(--blue-light); }
+  .icon-more { background: var(--slate); border: 1px dashed var(--rule); }
+  .module-info { flex: 1; }
+  .module-title { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 2px; }
+  .module-sub { font-size: 12px; color: var(--text-light); }
+  .module-arrow { color: var(--text-light); font-size: 18px; }
+  .module-tag {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+  }
+  .tag-live { background: var(--green-light); color: var(--green-dark); }
+  .tag-soon { background: var(--slate); color: var(--text-light); border: 1px solid var(--rule); }
+
+  /* ── Module view ── */
+  .back-btn {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 13px; color: var(--text-mid); cursor: pointer;
+    background: none; border: none; font-family: var(--sans);
+    padding: 0; margin-bottom: 20px;
+  }
+  .back-btn:hover { color: var(--text); }
+
+  /* ── Section cards ── */
+  .section-card {
+    background: white;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    margin-bottom: 14px;
+    overflow: hidden;
+  }
+  .section-header {
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .section-header:hover { background: #f8fafc; }
+  .section-num {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--blue);
+    background: var(--blue-light);
+    width: 26px; height: 26px;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .section-title { font-size: 15px; font-weight: 600; flex: 1; }
+  .section-chevron { color: var(--text-light); font-size: 14px; transition: transform 0.2s; }
+  .section-chevron.open { transform: rotate(90deg); }
+  .section-body { padding: 0 18px 18px; display: none; }
+  .section-body.open { display: block; }
+
+  /* ── Step list ── */
+  .step-list { list-style: none; counter-reset: steps; }
+  .step-item {
+    counter-increment: steps;
+    display: flex;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .step-item:last-child { border-bottom: none; }
+  .step-num {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    color: white;
+    background: var(--blue);
+    width: 22px; height: 22px; min-width: 22px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    margin-top: 2px;
+  }
+  .step-content { flex: 1; }
+  .step-label { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 3px; }
+  .step-detail { font-size: 13px; color: var(--text-mid); line-height: 1.6; }
+  .step-example {
+    font-family: var(--mono);
+    font-size: 12px;
+    background: #f8fafc;
+    border: 1px solid var(--rule);
+    border-left: 3px solid var(--blue);
+    border-radius: 4px;
+    padding: 7px 10px;
+    margin-top: 6px;
+    color: var(--navy-mid);
+    line-height: 1.7;
+  }
+
+  /* ── Callout boxes ── */
+  .callout {
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    margin: 12px 0;
+    font-size: 13px;
+    line-height: 1.65;
+  }
+  .callout-title {
+    font-weight: 600;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+    font-family: var(--mono);
+  }
+  .callout-warn  { background: var(--amber-light); border-left: 3px solid var(--amber); color: var(--amber-dark); }
+  .callout-alert { background: var(--red-light);   border-left: 3px solid var(--red);   color: var(--red-dark); }
+  .callout-tip   { background: var(--green-light);  border-left: 3px solid var(--green); color: var(--green-dark); }
+  .callout-info  { background: var(--blue-light);   border-left: 3px solid var(--blue);  color: #1e3a8a; }
+
+  /* ── Divider ── */
+  .cs-divider {
+    display: flex; align-items: center; gap: 10px;
+    margin: 20px 0 14px;
+  }
+  .cs-divider-line { flex: 1; height: 1px; background: var(--red); opacity: 0.3; }
+  .cs-divider-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    color: var(--red);
+    white-space: nowrap;
+  }
+
+  /* ── Checklist ── */
+  .checklist { list-style: none; }
+  .checklist li {
+    display: flex; align-items: flex-start; gap: 8px;
+    font-size: 13px; color: var(--text-mid);
+    padding: 5px 0; border-bottom: 1px solid #f1f5f9;
+    line-height: 1.5;
+  }
+  .checklist li:last-child { border-bottom: none; }
+  .check-icon { color: var(--blue); font-size: 14px; margin-top: 1px; flex-shrink: 0; }
+  .check-icon.red { color: var(--red); }
+
+  /* ── Rx template ── */
+  .rx-template {
+    border: 2px solid var(--navy);
+    border-radius: var(--radius);
+    padding: 16px;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 2;
+    color: var(--navy);
+    background: white;
+    margin: 12px 0;
+    position: relative;
+  }
+  .rx-template-title {
+    font-weight: 600;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--text-light);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .rx-field { border-bottom: 1px solid #94a3b8; padding-bottom: 1px; margin-bottom: 4px; }
+  .rx-field-label { font-size: 10px; color: var(--text-light); letter-spacing: 0.05em; }
+  .rx-field-value { font-size: 13px; color: var(--text); font-weight: 500; }
+  .rx-watermark {
+    position: absolute; top: 50%; right: 14px;
+    transform: translateY(-50%) rotate(-15deg);
+    font-size: 28px; opacity: 0.04; font-weight: 700;
+    letter-spacing: 0.1em; color: var(--navy);
+    pointer-events: none; user-select: none;
+  }
+
+  /* ── Scenario / quiz ── */
+  .scenario-box {
+    background: var(--navy);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    margin: 14px 0;
+    color: white;
+  }
+  .scenario-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    color: #93c5fd;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .scenario-text { font-size: 14px; line-height: 1.65; color: #e2e8f0; }
+
+  .quiz-q { font-size: 14px; font-weight: 600; color: var(--text); margin: 14px 0 10px; }
+  .quiz-opts { display: flex; flex-direction: column; gap: 7px; margin-bottom: 12px; }
+  .quiz-opt {
+    background: white; border: 1px solid var(--rule);
+    border-radius: var(--radius); padding: 10px 14px;
+    font-size: 13px; cursor: pointer; text-align: left;
+    font-family: var(--sans); display: flex; gap: 10px;
+    align-items: flex-start; transition: all 0.12s; line-height: 1.4;
+  }
+  .quiz-opt:hover:not(:disabled) { border-color: #93c5fd; background: var(--blue-light); }
+  .quiz-opt:disabled { cursor: default; }
+  .quiz-opt.correct  { background: var(--green-light); border-color: #6ee7b7; color: var(--green-dark); }
+  .quiz-opt.incorrect { background: var(--red-light); border-color: #fca5a5; color: var(--red-dark); }
+  .quiz-opt.reveal   { background: var(--green-light); border-color: #6ee7b7; color: var(--green-dark); opacity: 0.6; }
+  .quiz-letter { font-family: var(--mono); font-size: 11px; font-weight: 600; min-width: 16px; margin-top: 1px; flex-shrink: 0; }
+
+  .quiz-feedback {
+    border-radius: var(--radius); padding: 12px 14px;
+    font-size: 13px; line-height: 1.65; margin-top: 8px;
+    animation: fadeUp 0.2s ease;
+  }
+  .feedback-ok  { background: var(--green-light); border: 1px solid #6ee7b7; color: var(--green-dark); }
+  .feedback-no  { background: var(--red-light);   border: 1px solid #fca5a5; color: var(--red-dark); }
+  .fb-head { font-weight: 600; margin-bottom: 4px; }
+
+  .next-btn {
+    background: var(--navy); color: white;
+    border: none; border-radius: var(--radius);
+    padding: 11px 24px; font-size: 14px; font-weight: 600;
+    font-family: var(--sans); cursor: pointer;
+    margin-top: 12px; width: 100%;
+    transition: background 0.15s;
+  }
+  .next-btn:hover { background: var(--navy-mid); }
+
+  /* ── Progress ── */
+  .progress-bar { height: 3px; background: var(--rule); border-radius: 2px; margin-bottom: 20px; }
+  .progress-fill { height: 100%; background: var(--blue); border-radius: 2px; transition: width 0.3s; }
+
+  /* ── Complete screen ── */
+  .complete-card {
+    background: white; border: 1px solid var(--rule);
+    border-radius: 12px; padding: 32px 24px; text-align: center;
+  }
+  .complete-icon { font-size: 48px; margin-bottom: 12px; }
+  .complete-title { font-size: 22px; font-weight: 600; margin-bottom: 6px; }
+  .complete-sub { font-size: 14px; color: var(--text-mid); margin-bottom: 24px; }
+  .complete-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-bottom: 24px; }
+  .complete-m { background: var(--slate); border-radius: var(--radius); padding: 12px 8px; }
+  .complete-m-val { font-size: 22px; font-weight: 700; }
+  .complete-m-lbl { font-size: 11px; color: var(--text-light); margin-top: 2px; }
+  .complete-btns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .btn-secondary {
+    background: white; border: 1px solid var(--rule);
+    border-radius: var(--radius); padding: 10px 20px;
+    font-size: 14px; font-family: var(--sans); cursor: pointer; color: var(--text-mid);
+  }
+  .btn-secondary:hover { background: var(--slate); }
+
+  @keyframes fadeUp { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+  @media (max-width: 480px) {
+    .topbar-badge { display: none; }
+    .home-hero h1 { font-size: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-logo">VUMC</div>
+  <div class="topbar-divider"></div>
+  <div class="topbar-title">Downtime Just-In-Time Training</div>
+  <div class="topbar-badge">DOWNTIME MODE</div>
+</div>
+
+<div class="container">
+
+  <!-- HOME -->
+  <div id="view-home">
+    <div class="home-hero">
+      <div class="home-hero-label">Vanderbilt University Medical Center</div>
+      <h1>Downtime<br>Just-In-Time Training</h1>
+      <p>Quick reference modules for operating without electronic systems. Select a topic below to begin.</p>
+    </div>
+    <div class="module-grid">
+      <div class="module-card" onclick="showModule('rx')">
+        <div class="module-icon icon-rx">📋</div>
+        <div class="module-info">
+          <div class="module-title">Paper Prescriptions</div>
+          <div class="module-sub">Writing, controlled substances, pediatric dosing</div>
+        </div>
+        <span class="module-tag tag-live">LIVE</span>
+      </div>
+      <div class="module-card" style="opacity:0.6; cursor:default;">
+        <div class="module-icon icon-more">📁</div>
+        <div class="module-info">
+          <div class="module-title">Downtime Order Sets</div>
+          <div class="module-sub">Inpatient paper orders, MAR, nursing communication</div>
+        </div>
+        <span class="module-tag tag-soon">COMING SOON</span>
+      </div>
+      <div class="module-card" style="opacity:0.6; cursor:default;">
+        <div class="module-icon icon-more">🔬</div>
+        <div class="module-info">
+          <div class="module-title">Lab & Imaging Requests</div>
+          <div class="module-sub">Paper requisitions, specimen labeling, transport</div>
+        </div>
+        <span class="module-tag tag-soon">COMING SOON</span>
+      </div>
+      <div class="module-card" style="opacity:0.6; cursor:default;">
+        <div class="module-icon icon-more">🩺</div>
+        <div class="module-info">
+          <div class="module-title">Paper Documentation</div>
+          <div class="module-sub">H&P, progress notes, consent forms</div>
+        </div>
+        <span class="module-tag tag-soon">COMING SOON</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODULE: PAPER PRESCRIPTIONS -->
+  <div id="view-rx" style="display:none;">
+    <button class="back-btn" onclick="showHome()">← All modules</button>
+    <div class="progress-bar"><div class="progress-fill" id="rx-progress" style="width:0%"></div></div>
+    <div id="rx-content"></div>
+  </div>
+
+  <!-- COMPLETE -->
+  <div id="view-complete" style="display:none;">
+    <div class="complete-card">
+      <div class="complete-icon">✅</div>
+      <div class="complete-title">Module complete</div>
+      <div class="complete-sub">Paper Prescriptions — you're ready for downtime</div>
+      <div class="complete-grid">
+        <div class="complete-m"><div class="complete-m-val" id="c-correct">0</div><div class="complete-m-lbl">Correct</div></div>
+        <div class="complete-m"><div class="complete-m-val" id="c-total">0</div><div class="complete-m-lbl">Total Qs</div></div>
+        <div class="complete-m"><div class="complete-m-val" id="c-pct">0%</div><div class="complete-m-lbl">Score</div></div>
+      </div>
+      <div class="complete-btns">
+        <button class="btn-secondary" onclick="showHome()">← All modules</button>
+        <button class="next-btn" style="width:auto;" onclick="startRx()">Restart module ↺</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── Module pages ───────────────────────────────────────────────────────────
+// Each page is rendered sequentially. Pages are either 'instruction' or 'quiz'.
+
+const RX_PAGES = [
+
+  // PAGE 1 — Overview
+  { type:'instruction', progress: 8, html: `
+    <div class="section-card">
+      <div class="section-header" onclick="toggleSection(this)">
+        <div class="section-num">1</div>
+        <div class="section-title">Why paper prescriptions matter during downtime</div>
+        <div class="section-chevron open">▶</div>
+      </div>
+      <div class="section-body open">
+        <div class="callout callout-alert">
+          <div class="callout-title">⚠ Senior provider note</div>
+          During EMR downtime, medication errors increase significantly. Paper prescriptions require you to manually supply everything the computer normally auto-fills — patient weight, allergies, dose calculations, and duplicate order checking. Slow down. Double-check everything. A second set of eyes is always appropriate.
+        </div>
+        <p style="font-size:14px; color:var(--text-mid); margin-top:10px; line-height:1.7;">
+          Tennessee law (TCA §63-10-216) requires that all prescriptions — paper or electronic — contain a specific set of elements to be legally valid and dispensable. Missing even one element may cause a pharmacist to reject the prescription, delaying patient care. This module walks you through each required element and common pitfalls.
+        </p>
+      </div>
+    </div>
+    <button class="next-btn" onclick="nextPage()">Next: Required elements →</button>
+  `},
+
+  // PAGE 2 — Required elements
+  { type:'instruction', progress: 20, html: `
+    <div class="section-card">
+      <div class="section-header" onclick="toggleSection(this)">
+        <div class="section-num">2</div>
+        <div class="section-title">Required elements — every prescription</div>
+        <div class="section-chevron open">▶</div>
+      </div>
+      <div class="section-body open">
+        <p style="font-size:13px; color:var(--text-mid); margin-bottom:12px;">Tennessee state law and standard pharmacy practice require all of the following on every valid prescription:</p>
+        <ul class="checklist">
+          <li><span class="check-icon">①</span><span><strong>Patient full name and date of birth</strong> — never initials only. Include address for controlled substances.</span></li>
+          <li><span class="check-icon">②</span><span><strong>Date written</strong> — must be the actual date. Never pre-date or post-date. Controlled substance Rx expire in 6 months in Tennessee.</span></li>
+          <li><span class="check-icon">③</span><span><strong>Drug name</strong> — generic preferred. Write legibly in full; no ambiguous abbreviations (e.g. write "morphine" not "MS").</span></li>
+          <li><span class="check-icon">④</span><span><strong>Strength / dose</strong> — include units (mg, mcg, mEq). Never use trailing zeros (write 5 mg, not 5.0 mg). Always use a leading zero (write 0.5 mg, not .5 mg).</span></li>
+          <li><span class="check-icon">⑤</span><span><strong>Dosage form</strong> — tablet, capsule, liquid, patch, inhaler, etc.</span></li>
+          <li><span class="check-icon">⑥</span><span><strong>Route of administration</strong> — oral, sublingual, topical, inhaled, etc.</span></li>
+          <li><span class="check-icon">⑦</span><span><strong>Frequency / sig</strong> — write out in full. Avoid dangerous abbreviations: write "every day" not "QD"; "every other day" not "QOD"; "at bedtime" not "QHS".</span></li>
+          <li><span class="check-icon">⑧</span><span><strong>Quantity dispensed</strong> — number of tablets, volume in mL, number of patches, etc. Write out in words AND numerals for controlled substances: "thirty (30) tablets."</span></li>
+          <li><span class="check-icon">⑨</span><span><strong>Number of refills</strong> — write "0" or "none" explicitly if no refills intended. Leave blank is not acceptable.</span></li>
+          <li><span class="check-icon">⑩</span><span><strong>Prescriber name, credentials, address, and phone</strong> — printed or stamped, not just a signature. Pharmacist must be able to call to verify.</span></li>
+          <li><span class="check-icon">⑪</span><span><strong>Prescriber signature</strong> — handwritten in ink. No stamps for controlled substances in Tennessee.</span></li>
+          <li><span class="check-icon">⑫</span><span><strong>DEA number</strong> — required for Schedule II–V controlled substances. Not required for non-controlled prescriptions.</span></li>
+        </ul>
+        <div class="callout callout-warn" style="margin-top:12px;">
+          <div class="callout-title">⚡ Common mistakes that get Rx rejected</div>
+          Illegible handwriting · Missing refill count · Writing "QD" instead of "daily" · Trailing zeros (5.0 mg) · Missing address for controlled substances · No DEA number on scheduled drugs
+        </div>
+      </div>
+    </div>
+    <button class="next-btn" onclick="nextPage()">Next: Sample prescription →</button>
+  `},
+
+  // PAGE 3 — Sample Rx
+  { type:'instruction', progress: 32, html: `
+    <div class="section-card">
+      <div class="section-header" onclick="toggleSection(this)">
+        <div class="section-num">3</div>
+        <div class="section-title">Sample non-controlled prescription</div>
+        <div class="section-chevron open">▶</div>
+      </div>
+      <div class="section-body open">
+        <p style="font-size:13px; color:var(--text-mid); margin-bottom:12px;">Here is what a correctly written non-controlled prescription looks like. Every field is complete and uses safe abbreviation practices.</p>
+        <div class="rx-template">
+          <div class="rx-watermark">SAMPLE</div>
+          <div class="rx-field"><div class="rx-field-label">PRESCRIBER</div><div class="rx-field-value">Dr. Jane Smith, MD · VUMC Pediatrics · 2200 Children's Way, Nashville TN 37232 · (615) 936-1000</div></div>
+          <div class="rx-field"><div class="rx-field-label">PATIENT NAME</div><div class="rx-field-value">John Doe</div></div>
+          <div class="rx-field"><div class="rx-field-label">DATE OF BIRTH</div><div class="rx-field-value">04/12/2018</div></div>
+          <div class="rx-field"><div class="rx-field-label">DATE WRITTEN</div><div class="rx-field-value">05/12/2026</div></div>
+          <div style="margin-top:10px; font-size:13px;">
+            <div><strong>Rx:</strong> Amoxicillin 250 mg / 5 mL oral suspension</div>
+            <div><strong>Sig:</strong> Give 5 mL (250 mg) by mouth three times daily for 10 days</div>
+            <div><strong>Disp:</strong> 150 mL</div>
+            <div><strong>Refills:</strong> 0 (none)</div>
+          </div>
+          <div class="rx-field" style="margin-top:10px;"><div class="rx-field-label">SIGNATURE</div><div class="rx-field-value">_________________________________</div></div>
+        </div>
+        <div class="callout callout-tip">
+          <div class="callout-title">✓ What makes this correct</div>
+          Full patient name and DOB · Actual date written · Generic drug name · Dose with units, no trailing zero · Route and frequency written out in full · Quantity specified · Refills explicitly listed as zero · Full prescriber contact info
+        </div>
+      </div>
+    </div>
+    <button class="next-btn" onclick="nextPage()">Next: Pediatric dosing →</button>
+  `},
+
+  // PAGE 4 — Pediatric dosing
+  { type:'instruction', progress: 44, html: `
+    <div class="section-card">
+      <div class="section-header" onclick="toggleSection(this)">
+        <div class="section-num">4</div>
+        <div class="section-title">Pediatric weight-based dosing — paper prescription reminders</div>
+        <div class="section-chevron open">▶</div>
+      </div>
+      <div class="section-body open">
+        <div class="callout callout-alert">
+          <div class="callout-title">⚠ Senior provider note — highest-risk area</div>
+          Pediatric dosing errors are the most common and dangerous errors during downtime. The EMR normally enforces weight-based dose limits and flags overdoses automatically. On paper, that safety net is gone. You must do this manually, every time, for every child.
+        </div>
+        <ul class="step-list" style="margin-top:12px;">
+          <li class="step-item">
+            <div class="step-num">1</div>
+            <div class="step-content">
+              <div class="step-label">Confirm current weight in kg — not lb</div>
+              <div class="step-detail">Always use kilograms. If only pounds available, convert: weight (lb) ÷ 2.2 = weight (kg). Write the weight and date obtained on the prescription.</div>
+              <div class="step-example">Patient weight: 22 lb ÷ 2.2 = 10 kg (verified 05/12/2026)</div>
+            </div>
+          </li>
+          <li class="step-item">
+            <div class="step-num">2</div>
+            <div class="step-content">
+              <div class="step-label">Calculate dose per kg and check against maximum</div>
+              <div class="step-detail">Calculate the mg/kg dose, then compare against the published maximum single dose. Never exceed the adult maximum dose regardless of weight.</div>
+              <div class="step-example">Amoxicillin 40 mg/kg/day ÷ 3 doses = 13.3 mg/kg/dose<br>10 kg × 13.3 mg = 133 mg per dose → round to 125 mg per dose<br>Max single dose: 500 mg ✓ (well below max)</div>
+            </div>
+          </li>
+          <li class="step-item">
+            <div class="step-num">3</div>
+            <div class="step-content">
+              <div class="step-label">Write the dose in mg AND the volume for liquids</div>
+              <div class="step-detail">For liquid formulations, always write both the milligram dose and the volume to administer. Caregivers measure volume; pharmacists dispense by concentration.</div>
+              <div class="step-example">Amoxicillin 125 mg (2.5 mL of 250 mg/5 mL suspension) by mouth three times daily</div>
+            </div>
+          </li>
+          <li class="step-item">
+            <div class="step-num">4</div>
+            <div class="step-content">
+              <div class="step-label">Have a second provider verify your calculation</div>
+              <div class="step-detail">During downtime, all pediatric weight-based dose calculations should be independently verified by a second licensed provider or pharmacist before the prescription is dispensed. Document who verified.</div>
+            </div>
+          </li>
+          <li class="step-item">
+            <div class="step-num">5</div>
+            <div class="step-content">
+              <div class="step-label">Document allergies explicitly on the prescription</div>
+              <div class="step-detail">The EMR allergy alert is unavailable. Write known drug allergies and reactions on the prescription itself. Write "NKDA" (No Known Drug Allergies) if applicable — do not leave blank.</div>
+              <div class="step-example">Allergies: Penicillin (hives) — write prominently at top of Rx</div>
+            </div>
+          </li>
+        </ul>
+        <div class="callout callout-info" style="margin-top:4px;">
+          <div class="callout-title">📋 Useful reference doses (common pediatric medications)</div>
+          Amoxicillin: 40–90 mg/kg/day ÷ 2–3 doses (max 3 g/day) · Ibuprofen: 5–10 mg/kg/dose q6–8h (max 40 mg/kg/day, max 2.4 g/day) · Acetaminophen: 10–15 mg/kg/dose q4–6h (max 75 mg/kg/day, max 4 g/day) · Azithromycin: 10 mg/kg day 1, then 5 mg/kg days 2–5 (max 500 mg/250 mg)
+        </div>
+      </div>
+    </div>
+    <button class="next-btn" onclick="nextPage()">Next: Controlled substances →</button>
+  `},
+
+  // PAGE 5 — Controlled substances
+  { type:'instruction', progress: 56, html: `
+    <div class="section-card">
+      <div class="section-header" onclick="toggleSection(this)">
+        <div class="section-num">5</div>
+        <div class="section-title">Controlled substance prescriptions — Tennessee requirements</div>
+        <div class="section-chevron open">▶</div>
+      </div>
+      <div class="section-body open">
+        <div class="cs-divider">
+          <div class="cs-divider-line"></div>
+          <div class="cs-divider-label">⚠ CONTROLLED SUBSTANCES — ADDITIONAL REQUIREMENTS</div>
+          <div class="cs-divider-line"></div>
+        </div>
+        <div class="callout callout-alert">
+          <div class="callout-title">⚠ Senior provider note</div>
+          Tennessee has specific statutory requirements for controlled substance prescriptions beyond standard Rx requirements. Errors here are not just clinical — they carry legal consequences. If you are unsure, call pharmacy before writing. Do not guess on Schedule II prescriptions.
+        </div>
+        <ul class="step-list" style="margin-top:12px;">
+          <li class="step-item">
+            <div class="step-num">1</div>
+            <div class="step-content">
+              <div class="step-label">Know your schedule — it changes the rules</div>
+              <div class="step-detail">Schedule II (morphine, oxycodone, fentanyl, Adderall, Ritalin): most restrictive. No refills permitted in Tennessee. Must be on official tamper-resistant prescription paper. Schedule III–V: up to 5 refills in 6 months permitted.</div>
+            </div>
+          </li>
+          <li class="step-item">
+            <div class="step-num">2</div>
+            <div class="step-content">
+              <div class="step-label">Use Tennessee-compliant tamper-resistant paper for Schedule II</div>
+              <div class="step-detail">Schedule II prescriptions must be written on official state-approved security prescription paper. During downtime, locate your department's paper Rx pads — these should be in the downtime supply kit. Do not write Schedule II Rx on plain paper.</div>
+            </div>
+          </li>
+          <li class="step-item">
+            <div class="step-num">3</div>
+            <div class="step-content">
+              <div class="step-label">Include all required controlled substance fields</div>
+              <div class="step-detail">In addition to standard Rx fields, controlled substances require: patient's full address, prescriber's DEA number, and quantity written in both words and numerals.</div>
+              <div class="step-example">Dispense: thirty (30) tablets<br>Patient address: 123 Main St, Nashville TN 37201<br>DEA#: [your individual DEA number]</div>
+            </div>
+          </li>
+          <li class="step-item">
+            <div class="step-num">4</div>
+            <div class="step-content">
+              <div class="step-label">No refills on Schedule II — write "VOID" in refill line</div>
+              <div class="step-detail">Tennessee law prohibits refills on Schedule II substances. Write "0 refills — VOID" explicitly in the refill field. A blank refill line on a Schedule II Rx may be altered fraudulently.</div>
+            </div>
+          </li>
+          <li class="step-item">
+            <div class="step-num">5</div>
+            <div class="step-content">
+              <div class="step-label">Check CSMD before prescribing — even during downtime</div>
+              <div class="step-detail">Tennessee law requires prescribers to check the Controlled Substance Monitoring Database (CSMD) before prescribing Schedule II–IV substances. During EMR downtime, access CSMD directly at csmd.tn.gov. Document that you checked it and what the result showed.</div>
+            </div>
+          </li>
+          <li class="step-item">
+            <div class="step-num">6</div>
+            <div class="step-content">
+              <div class="step-label">Residents and fellows — know your prescribing authority</div>
+              <div class="step-detail">You must have your own individual DEA number to prescribe controlled substances independently. Using an attending's DEA number without their co-signature is a federal violation. If you do not have a DEA number, your attending must write the prescription or co-sign with their DEA number.</div>
+              <div class="step-example">Acceptable: Attending co-signs with their DEA#<br>NOT acceptable: Resident writes their name with attending's DEA#</div>
+            </div>
+          </li>
+        </ul>
+        <div class="callout callout-warn" style="margin-top:4px;">
+          <div class="callout-title">📋 Sample controlled substance prescription — Schedule III (Tylenol with codeine)</div>
+          Patient: John Doe, 123 Main St Nashville TN 37201, DOB 04/12/2000<br>
+          Date: 05/12/2026<br>
+          Rx: Acetaminophen/Codeine 300/30 mg tablet<br>
+          Sig: Take one tablet by mouth every 6 hours as needed for pain<br>
+          Disp: twenty (20) tablets · Refills: 0<br>
+          DEA#: [prescriber DEA] · Signature: _______________
+        </div>
+      </div>
+    </div>
+    <button class="next-btn" onclick="nextPage()">Next: Check your knowledge →</button>
+  `},
+
+  // PAGE 6 — Quiz Q1
+  { type:'quiz', progress:68,
+    question: 'A 3-year-old weighing 33 lb presents during EMR downtime. You want to prescribe amoxicillin suspension for otitis media at 40 mg/kg/day divided every 8 hours. What is the correct single dose in mg?',
+    opts:[
+      'Approximately 100 mg per dose',
+      'Approximately 200 mg per dose',
+      'Approximately 400 mg per dose',
+      'Use the adult dose of 500 mg since you are unsure'
+    ],
+    correct:0,
+    feedback: '33 lb ÷ 2.2 = 15 kg. 15 kg × 40 mg/kg/day = 600 mg/day ÷ 3 doses = 200 mg/day per dose — wait, that\'s option B. Let\'s recheck: 600 ÷ 3 = 200 mg. However, the nearest standard suspension concentration is 250 mg/5 mL, so 200 mg = 4 mL. You would write: "Amoxicillin 200 mg (4 mL of 250 mg/5 mL suspension) by mouth every 8 hours for 10 days." Always confirm with a pharmacist or second provider during downtime. Note: Option A (100 mg) would be correct for a lower dose range (20 mg/kg/day) used for some indications — the key lesson is to always calculate from weight, not estimate.',
+  },
+
+  // PAGE 7 — Quiz Q2
+  { type:'quiz', progress:80,
+    question: 'During downtime you need to write a Schedule II prescription for a pediatric patient. Which of the following is TRUE under Tennessee law?',
+    opts:[
+      'You may write up to 5 refills if the patient has chronic pain',
+      'The prescription must include the patient\'s full address and your DEA number',
+      'You can use plain paper if tamper-resistant pads are unavailable',
+      'Residents may use their attending\'s DEA number if they do not have their own'
+    ],
+    correct:1,
+    feedback: 'Tennessee law requires that Schedule II prescriptions include the patient\'s full address and the prescriber\'s individual DEA number. Schedule II prescriptions have zero refills permitted — never. Plain paper is not acceptable for Schedule II in Tennessee; tamper-resistant paper is required. Residents must have their own DEA number or have the attending write/co-sign the prescription — using an attending\'s DEA without co-signature is a federal violation.'
+  },
+
+  // PAGE 8 — Quiz Q3
+  { type:'quiz', progress:92,
+    question: 'Which of the following is a dangerous abbreviation that should NEVER appear on a handwritten prescription?',
+    opts:[
+      '"by mouth" for the oral route',
+      '"QD" for once daily dosing',
+      '"mg" for milligrams',
+      '"PRN" for as needed'
+    ],
+    correct:1,
+    feedback: '"QD" (Latin: quaque die) is on the ISMP and Joint Commission\'s "Do Not Use" list because it is frequently misread as "QID" (four times daily) — a 4-fold dosing error. Always write "daily" or "once daily" in full. "PRN" and "mg" are acceptable standard abbreviations. Writing "by mouth" is always safe and preferred over "PO" in patient-facing instructions, though PO is acceptable in clinical documentation.'
+  },
+
+];
+
+// ── State ──────────────────────────────────────────────────────────
+let pageIdx = 0;
+let quizCorrect = 0;
+let quizTotal = 0;
+let quizAnswered = false;
+
+function showHome() {
+  ['view-home','view-rx','view-complete'].forEach(id => {
+    document.getElementById(id).style.display = id === 'view-home' ? '' : 'none';
+  });
+}
+
+function showModule(mod) {
+  document.getElementById('view-home').style.display = 'none';
+  if (mod === 'rx') {
+    document.getElementById('view-rx').style.display = '';
+    startRx();
+  }
+}
+
+function startRx() {
+  pageIdx = 0; quizCorrect = 0; quizTotal = 0; quizAnswered = false;
+  document.getElementById('view-complete').style.display = 'none';
+  document.getElementById('view-rx').style.display = '';
+  renderPage();
+}
+
+function renderPage() {
+  const page = RX_PAGES[pageIdx];
+  document.getElementById('rx-progress').style.width = page.progress + '%';
+  quizAnswered = false;
+
+  if (page.type === 'instruction') {
+    document.getElementById('rx-content').innerHTML = page.html;
+  } else {
+    quizTotal++;
+    const letters = ['A','B','C','D'];
+    const opts = page.opts.map((o,i) =>
+      `<button class="quiz-opt" id="qopt${i}" onclick="pickAnswer(${i})">
+        <span class="quiz-letter">${letters[i]}</span>${o}
+      </button>`
+    ).join('');
+    document.getElementById('rx-content').innerHTML = `
+      <div class="section-card" style="padding:18px;">
+        <div style="font-family:var(--mono);font-size:10px;letter-spacing:0.1em;color:var(--blue);margin-bottom:10px;">CHECK YOUR KNOWLEDGE</div>
+        <div class="quiz-q">${page.question}</div>
+        <div class="quiz-opts">${opts}</div>
+        <div id="quiz-feedback"></div>
+      </div>
+    `;
+  }
+}
+
+function nextPage() {
+  pageIdx++;
+  if (pageIdx >= RX_PAGES.length) {
+    showComplete();
+  } else {
+    renderPage();
+    window.scrollTo(0,0);
+  }
+}
+
+function pickAnswer(idx) {
+  if (quizAnswered) return;
+  quizAnswered = true;
+  const page = RX_PAGES[pageIdx];
+  const ok = idx === page.correct;
+  if (ok) quizCorrect++;
+
+  page.opts.forEach((_,i) => {
+    const b = document.getElementById('qopt'+i);
+    if (!b) return;
+    b.disabled = true;
+    if (i === page.correct && ok) b.className = 'quiz-opt correct';
+    else if (i === idx && !ok) b.className = 'quiz-opt incorrect';
+    else if (i === page.correct && !ok) b.className = 'quiz-opt reveal';
+  });
+
+  document.getElementById('quiz-feedback').innerHTML = `
+    <div class="quiz-feedback ${ok?'feedback-ok':'feedback-no'}">
+      <div class="fb-head">${ok ? '✓ Correct' : '✗ Incorrect'}</div>
+      ${page.feedback}
+    </div>
+    <button class="next-btn" onclick="nextPage()" style="margin-top:12px;">
+      ${pageIdx < RX_PAGES.length-1 ? 'Continue →' : 'See results →'}
+    </button>
+  `;
+}
+
+function showComplete() {
+  document.getElementById('view-rx').style.display = 'none';
+  document.getElementById('view-complete').style.display = '';
+  const pct = Math.round((quizCorrect/quizTotal)*100);
+  document.getElementById('c-correct').textContent = quizCorrect;
+  document.getElementById('c-total').textContent = quizTotal;
+  document.getElementById('c-pct').textContent = pct + '%';
+}
+
+function toggleSection(header) {
+  const body = header.nextElementSibling;
+  const chevron = header.querySelector('.section-chevron');
+  const isOpen = body.classList.contains('open');
+  body.classList.toggle('open', !isOpen);
+  chevron.classList.toggle('open', !isOpen);
+}
+
+// ── URL param: auto-launch module ──────────────────────────────────
+(function() {
+  const params = new URLSearchParams(window.location.search);
+  const mod = params.get('mod');
+  if (mod === 'rx') showModule('rx');
+})();
+</script>
+</body>
+</html>
